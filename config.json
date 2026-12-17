@@ -1,7 +1,7 @@
 {
   "name": "Fault Severity",
   "supportEmail": "support@gpsfms.com",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "items": [
     {
       "url": "https://austin-gpsfms.github.io/faults-severity-addin/dist/index.html",

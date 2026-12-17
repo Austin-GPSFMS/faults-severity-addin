@@ -65,7 +65,10 @@ html, body, #root { margin: 0; padding: 0; height: 100%; }
 
 /* ---- Summary ---- */
 .fsv-summary { display: flex; flex-direction: column; gap: 6px; }
-.fsv-tile-value { font-size: 22px; font-weight: 600; color: var(--gpsfms-dark); }
+/* Zenith gives the tile body a fixed 2rem box with a 1rem line-height and clips the overflow; inside MyGeotab that
+   cut the bottom off the numbers. The value gets its own full-height line, and the box no longer clips. */
+.fsv-tile-value { display: block; font-size: 1.375rem; line-height: 2rem; height: 2rem; font-weight: 600; color: var(--gpsfms-dark); white-space: nowrap; }
+.fsv-summary .zen-summary-tile__content { max-height: none; overflow: visible; }
 .fsv-tile-critical { color: #b91c1c; }
 .fsv-tile-high { color: #c2410c; }
 .fsv-tile-medium { color: #92400e; }
