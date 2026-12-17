@@ -176,7 +176,7 @@ await check("remembering: encode / decode / pack under the AddInData size limit 
   const store = m.parseStoreRows([
     { id: "r1", addInId: m.ADDIN_DATA_ID, details: { kind: "baseline", v: 1, e: chunks[0] } },
     { id: "r2", addInId: m.ADDIN_DATA_ID, details: JSON.stringify({ kind: "baseline", v: 1, e: [m.encodeBaseline(many[0][0], { severity: "CheckImmediately", date: "2027-02-02" }), "garbage"] }) },
-    { id: "r3", addInId: m.ADDIN_DATA_ID, details: { kind: "override", key: "dx|", deviceId: "", severity: "CheckAtNextHalt", note: "n", geotabWas: "NotAvailable", by: "a@example.com", at: "2026-12-01T00:00:00Z" } },
+    { id: "r3", addInId: m.ADDIN_DATA_ID, details: { kind: "override", key: "dx|", deviceId: "", severity: "CheckAtNextHalt", note: "n", prior: "CheckAtNextHalt", by: "a@example.com", at: "2026-12-01T00:00:00Z" } },
     { id: "r4", addInId: m.ADDIN_DATA_ID, details: { kind: "override", key: "dx|", severity: "Banana" } },
     { id: "r5", addInId: m.ADDIN_DATA_ID, details: { kind: "settings", windowDays: 30, useHistory: false, at: "2026-12-02" } },
     { id: "r6", addInId: m.ADDIN_DATA_ID, details: { kind: "settings", windowDays: 12345, at: "2026-12-01" } },
@@ -185,7 +185,7 @@ await check("remembering: encode / decode / pack under the AddInData size limit 
   assert.deepEqual(store.baselineIds, ["r1", "r2"]);
   assert.equal(store.baseline.get(many[0][0]).severity, "CheckImmediately"); // newer date wins across records
   assert.equal(store.overrides.length, 1);
-  assert.equal(store.overrides[0].geotabWas, null);
+  assert.equal(store.overrides[0].geotabWas, "CheckAtNextHalt");
   assert.deepEqual([store.settings.id, store.settings.windowDays, store.settings.useHistory, store.settings.hideDismissed], ["r5", 30, false, true]);
 });
 

@@ -301,7 +301,7 @@ export function parseStoreRows(rows: GeotabAddInData[]): StoreContents {
         deviceId: s(d.deviceId),
         severity,
         note: s(d.note),
-        geotabWas: normalizeSeverity(d.geotabWas),
+        geotabWas: normalizeSeverity(d.prior),
         label: s(d.label),
         assetName: s(d.assetName),
         by: s(d.by),
@@ -331,7 +331,9 @@ function entity(details: unknown, id?: string): GeotabAddInData {
 
 /** Add, or replace the existing record for the same code + scope. Returns the record id. */
 export async function saveOverride(api: GeotabApi, rec: OverrideRecord): Promise<string> {
-  const { id, ...details } = rec;
+  // AddInData rejects any property whose name starts with "geotab" (reserved), so geotabWas is stored as "prior".
+  const { id, geotabWas, ...rest } = rec;
+  const details = { ...rest, prior: geotabWas };
   if (id) {
     await apiCall(api, "Set", { typeName: "AddInData", entity: entity(details, id) });
     return id;

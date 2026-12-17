@@ -65,6 +65,7 @@ MOCK = r"""
       return [];
     }
     if (db.readOnly) throw { name: "JSONRPCError", message: "PermissionException: user does not have permission to modify AddInData" };
+    if (method === "Add" || method === "Set") { const bad = []; JSON.stringify(p.entity.details, (k, v) => { if (/^geotab/i.test(k)) bad.push(k); return v; }); if (bad.length) throw { message: "Cannot use reserved property name: " + bad[0] }; }
     if (method === "Add") { if (JSON.stringify(p.entity.details).length > 10000) throw { message: "AddInData too large" }; const id = "aid" + db.nextId++; db.addInData.push({ ...p.entity, id }); return id; }
     if (method === "Set") { const i = db.addInData.findIndex((r) => r.id === p.entity.id); if (i < 0) throw { message: "not found" }; db.addInData[i] = p.entity; return null; }
     if (method === "Remove") { db.addInData = db.addInData.filter((r) => r.id !== p.entity.id); return null; }
@@ -175,7 +176,7 @@ with sync_playwright() as p:
     page.wait_for_selector(".fsv-dialog", state="detached")
     ok(sev(page, "Demo Truck 101", "TPMS")[0] == "Medium" and sev(page, "Demo Van 12", "TPMS")[0] == "Medium", "manual severity applies to every asset with the code")
     o = page.evaluate("window.__db.addInData.find(r => r.details.kind === 'override')")
-    ok(o["details"]["key"] == "dxTpms|" and o["details"]["deviceId"] == "" and o["details"]["severity"] == "MaintenanceOnly" and o["details"]["by"] == "pat.demo@example.com" and o["groups"] == [{"id": "GroupCompanyId"}], "override stored in AddInData with who/when")
+    ok(o["details"]["key"] == "dxTpms|" and o["details"]["deviceId"] == "" and o["details"]["severity"] == "MaintenanceOnly" and o["details"]["by"] == "pat.demo@example.com" and "prior" in o["details"] and not any(k.lower().startswith("geotab") for k in o["details"]) and o["groups"] == [{"id": "GroupCompanyId"}], "override stored in AddInData with who/when")
 
     # Raise it on one asset only.
     _, row = sev(page, "Demo Van 12", "TPMS")

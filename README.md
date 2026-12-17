@@ -77,7 +77,7 @@ severity. It only changes this page and its CSV.
 
 | `details.kind` | Contents |
 |---|---|
-| `override` | `key` (diagnosticId\|failureModeId), `deviceId` ("" = all assets), `severity`, `note`, `geotabWas`, `label`, `assetName`, `by`, `at` |
+| `override` | `key` (diagnosticId\|failureModeId), `deviceId` ("" = all assets), `severity`, `note`, `prior` (what Geotab reported then), `label`, `assetName`, `by`, `at` |
 | `baseline` | `e`: array of `"codeKey~C|H|M|L~YYYY-MM-DD"` — the last severity Geotab reported per code. Appended as learned; rewritten into full records once there are more than 30. |
 | `settings` | `windowDays`, `useHistory`, `hideDismissed`, `by`, `at` |
 
