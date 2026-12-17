@@ -178,3 +178,9 @@ html, body, #root { margin: 0; padding: 0; height: 100%; }
 .fsv-error { display: flex; flex-direction: column; gap: 6px; }
 .fsv-error code { font-size: 12px; }
 .fsv-error pre { margin: 0; font-size: 11px; white-space: pre-wrap; color: #6b7280; max-height: 120px; overflow: auto; }
+
+/* ---- Suggested (not set) severity ---- */
+.fsv-sev-suggested { background: #fff; border-style: dashed; border-width: 1.5px; font-weight: 500; }
+.fsv-sev-prefix { font-weight: 400; color: #4b5563; }
+.fsv-sub-warn { color: #92400e; }
+.fsv-sev-cell .fsv-sub-warn { max-width: 250px; }

@@ -4,8 +4,8 @@ import { useEffect, useState } from "react";
 import { Modal } from "@geotab/zenith";
 import type { FaultRow, Severity } from "../types";
 import { SEVERITIES, SEVERITY_HINT, SEVERITY_LABEL } from "../utils/severity";
-import { formatDate, formatDateTime } from "../utils/format";
-import { SEV_CLASS } from "./FaultTable";
+import { formatDateTime } from "../utils/format";
+import { SEV_CLASS, suggestionBasis } from "./FaultTable";
 
 export interface SeverityChoice {
   severity: Severity;
@@ -48,14 +48,7 @@ export function SeverityDialog({ row, busy, canEdit, sameCodeCount, onConfirm, o
               {[row.codeText, row.failureModeName, row.sourceLabel].filter(Boolean).join(" · ")} on <strong>{row.assetName}</strong>
             </p>
             <p className="fsv-note">
-              Geotab reports <strong>{geotab}</strong>
-              {row.remembered ? (
-                <>
-                  {" "}
-                  — it last reported <strong>{SEVERITY_LABEL[row.remembered.severity]}</strong> on {formatDate(row.remembered.at)}
-                </>
-              ) : null}
-              .
+              Geotab reports <strong>{geotab}</strong> for this fault on this asset.{row.remembered ? ` ${suggestionBasis(row)}` : ""}
               {row.override ? (
                 <>
                   {" "}
@@ -63,6 +56,13 @@ export function SeverityDialog({ row, busy, canEdit, sameCodeCount, onConfirm, o
                 </>
               ) : null}
             </p>
+
+            {!row.override && !row.geotabSeverity ? (
+              <p className="fsv-note fsv-note-warn">
+                <strong>No severity is set.</strong>{" "}
+                {row.source === "history" ? `${SEVERITY_LABEL[row.severity]} is a suggestion only. ` : ""}Set one below so it no longer depends on what Geotab reports.
+              </p>
+            ) : null}
 
             <div className="fsv-field">
               <span className="fsv-field-label">Severity</span>

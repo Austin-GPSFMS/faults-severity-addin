@@ -22,11 +22,11 @@ const TONE: Record<SeverityLevel, string> = {
 };
 
 const TIP: Record<SeverityLevel, string> = {
-  CheckImmediately: "Check immediately.",
-  CheckAtNextHalt: "Check at the next stop.",
-  MaintenanceOnly: "Fix at the next maintenance.",
-  NoRepairNeeded: "No repair needed.",
-  Unknown: "No severity from Geotab, none remembered and none set here. Click a row's severity to set one.",
+  CheckImmediately: "Check immediately. Includes suggested severities that are not set yet.",
+  CheckAtNextHalt: "Check at the next stop. Includes suggested severities that are not set yet.",
+  MaintenanceOnly: "Fix at the next maintenance. Includes suggested severities that are not set yet.",
+  NoRepairNeeded: "No repair needed. Includes suggested severities that are not set yet.",
+  Unknown: "No severity from Geotab, nothing to suggest and none set here. Click a row's severity to set one.",
 };
 
 export function Summary({ counts, active, onPick, useHistory }: SummaryProps) {
@@ -51,12 +51,12 @@ export function Summary({ counts, active, onPick, useHistory }: SummaryProps) {
     tiles.push(
       <SummaryTile
         key="restored"
-        title="Kept from Geotab"
+        title="Suggested — not set"
         tileType={tile("restored")}
         onClick={() => onPick(active === "restored" ? "all" : "restored")}
-        tooltipText="Geotab reports Unknown for these now, but reported a severity before. The last one it reported is shown."
+        tooltipText="Geotab reports Unknown for these and nobody has set a severity. The one shown is a suggestion — what Geotab last rated that fault code, on that asset or another one. We recommend setting these yourself."
       >
-        <span className="fsv-tile-value fsv-tile-info">{formatInt(counts.restored)}</span>
+        <span className={`fsv-tile-value ${counts.restored > 0 ? "fsv-tile-medium" : "fsv-tile-muted"}`}>{formatInt(counts.restored)}</span>
       </SummaryTile>
     );
   }

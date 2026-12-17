@@ -97,7 +97,7 @@ def serve(route):
 
 def sev(page, asset, fault):
     row = page.locator("tr.fsv-row", has_text=asset).filter(has_text=fault)
-    return row.locator("button.fsv-sev").inner_text().strip().split("\n")[0].replace("✎", "").replace("↺", "").strip(), row
+    return row.locator("button.fsv-sev").inner_text().replace("\n", " ").replace("✎", "").replace("Suggested:", "").strip(), row
 
 def settle(page):
     """State lands a tick after the mock store changes — wait for the busy overlay to clear."""
@@ -143,9 +143,21 @@ with sync_playwright() as p:
     # Geotab turns the catalyst code to Unknown.
     page.evaluate("window.__db.faults.filter(x => x.diagnostic.id === 'dxCat').forEach(x => { delete x.severity; delete x.diagnosticSeverity; })")
     page.get_by_role("button", name="Refresh").click()
-    page.wait_for_function("document.querySelectorAll('tr.fsv-row .fsv-sev-mark').length === 2")
+    page.wait_for_function("document.querySelectorAll('tr.fsv-row .fsv-sev-suggested').length === 2")
     s, row = sev(page, "Demo Truck 102", "Catalyst")
-    ok(s == "High" and "Geotab now: Unknown" in row.inner_text(), "Geotab dropped to Unknown -> last reported High kept and labelled")
+    ok(s == "High" and "Suggested:" in row.inner_text() and "Not set — Geotab shows Unknown" in row.inner_text() and "another asset" in row.inner_text(), "Geotab dropped to Unknown -> High shown as a suggestion, clearly not set")
+    row.locator("button.fsv-sev").click()
+    page.wait_for_selector(".fsv-dialog")
+    ok(page.get_by_text("No severity is set.").is_visible(), "dialog on a suggested row says nothing is set")
+    page.get_by_role("button", name="Set to High").click()
+    page.wait_for_function("window.__db.addInData.some(r => r.details.kind === 'override' && r.details.key === 'dxCat|')")
+    settle(page)
+    s, row = sev(page, "Demo Truck 102", "Catalyst")
+    ok(s == "High" and "Suggested:" not in row.inner_text() and "Set by pat.demo@example.com" in row.inner_text(), "one click confirms the suggestion -> set for every asset with the code")
+    page.evaluate("window.__db.addInData = window.__db.addInData.filter(r => r.details.kind !== 'override')")
+    page.evaluate("window.__open()")
+    page.wait_for_function("document.querySelectorAll('tr.fsv-row .fsv-sev-suggested').length === 2")
+    settle(page)
     ok(page.evaluate("window.__db.addInData.filter(r => r.details.kind === 'baseline').length") == 1, "nothing rewritten on a reload with nothing new")
     page.screenshot(path=str(SHOTS / "2-kept-from-geotab.png"), full_page=True)
 
@@ -178,7 +190,7 @@ with sync_playwright() as p:
 
     # Reload: everything comes back from the store.
     page.evaluate("window.__open()")
-    page.wait_for_function("document.querySelectorAll('tr.fsv-row .fsv-sev-mark').length === 4")
+    page.wait_for_function("document.querySelectorAll('tr.fsv-row .fsv-sev-suggested').length === 2 && document.querySelectorAll('tr.fsv-row .fsv-sev-mark').length === 2")
     ok(sev(page, "Demo Van 12", "TPMS")[0] == "Critical" and sev(page, "Demo Truck 102", "Catalyst")[0] == "High", "after reload: overrides and kept severities persist")
     page.screenshot(path=str(SHOTS / "4-overrides.png"), full_page=True)
 
@@ -197,12 +209,12 @@ with sync_playwright() as p:
     ok(sev(page, "Demo Van 12", "TPMS")[0] == "Medium", "removing the asset-only severity falls back to the code-wide one")
 
     # Turn "keep last severity" off -> catalyst rows show Unknown; saved as shared settings.
-    page.get_by_label("Keep the last severity Geotab reported").uncheck()
+    page.get_by_label("Suggest a severity when Geotab reports Unknown").uncheck()
     page.get_by_role("button", name="Save settings").click()
     page.wait_for_function("window.__db.addInData.some(r => r.details.kind === 'settings' && r.details.useHistory === false)")
     settle(page)
     ok(sev(page, "Demo Truck 102", "Catalyst")[0] == "Unknown", "setting off -> Geotab's Unknown is shown as Unknown")
-    page.get_by_label("Keep the last severity Geotab reported").check()
+    page.get_by_label("Suggest a severity when Geotab reports Unknown").check()
     page.get_by_role("button", name="Save settings").click()
     page.wait_for_function("window.__db.addInData.filter(r => r.details.kind === 'settings').length === 1 && window.__db.addInData.some(r => r.details.kind === 'settings' && r.details.useHistory === true)")
     settle(page)

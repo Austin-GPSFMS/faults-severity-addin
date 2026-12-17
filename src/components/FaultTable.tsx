@@ -45,6 +45,15 @@ function stateClass(state: string): string {
   return "fsv-pill-muted";
 }
 
+/** Why a severity is being suggested for a fault Geotab reports as Unknown. */
+export function suggestionBasis(r: FaultRow): string {
+  if (!r.remembered) return "";
+  const label = SEVERITY_LABEL[r.remembered.severity];
+  return r.remembered.from === "asset"
+    ? `Geotab rated it ${label} on this asset on ${formatDate(r.remembered.at)}.`
+    : `Geotab last rated this code ${label} on ${formatDate(r.remembered.at)}, on this or another asset.`;
+}
+
 /** The line under the severity pill: where the value came from. */
 function sourceLine(r: FaultRow): { text: string; title: string } {
   const geotab = SEVERITY_LABEL[r.geotabSeverity ?? "Unknown"];
@@ -57,9 +66,11 @@ function sourceLine(r: FaultRow): { text: string; title: string } {
     };
   }
   if (r.source === "history" && r.remembered) {
+    const label = SEVERITY_LABEL[r.remembered.severity];
+    const basis = suggestionBasis(r);
     return {
-      text: `Geotab now: Unknown · last reported ${formatDate(r.remembered.at)}`,
-      title: `Geotab reports no severity for this fault now. It last reported ${SEVERITY_LABEL[r.remembered.severity]} on ${formatDate(r.remembered.at)} (${r.remembered.from === "asset" ? "on this asset" : "for this fault code"}), so that is shown. Click to set it yourself.`,
+      text: `Not set — Geotab shows Unknown. ${basis} Click to set.`,
+      title: `No severity is set for this fault: Geotab reports Unknown and nobody has set one here. ${label} is only a suggestion. ${basis} We recommend setting it yourself so it stays put — click, confirm ${label} (or pick another) and save.`,
     };
   }
   if (r.source === "none") {
@@ -105,15 +116,23 @@ export function FaultTable({ rows, total, sort, onSort, now, busy, myGeotabBase,
           {rows.map((r) => {
             const src = sourceLine(r);
             const isOpen = open.has(r.key);
+            const suggested = r.source === "history";
             return (
               <Fragment key={r.key}>
                 <tr className={`fsv-row fsv-row-${SEV_CLASS[r.severity].slice(8)}`}>
                   <td className="fsv-sev-cell">
-                    <button type="button" className={`fsv-sev ${SEV_CLASS[r.severity]}`} title={src.title} onClick={() => onEdit(r)} aria-label={`Severity ${SEVERITY_LABEL[r.severity]} for ${r.name} on ${r.assetName}. ${canEdit ? "Change" : "View"}`}>
+                    <button
+                      type="button"
+                      className={`fsv-sev ${SEV_CLASS[r.severity]}${suggested ? " fsv-sev-suggested" : ""}`}
+                      title={src.title}
+                      onClick={() => onEdit(r)}
+                      aria-label={`${suggested ? "Not set. Suggested severity" : "Severity"} ${SEVERITY_LABEL[r.severity]} for ${r.name} on ${r.assetName}. ${canEdit ? (suggested ? "Set" : "Change") : "View"}`}
+                    >
+                      {suggested ? <span className="fsv-sev-prefix">Suggested:</span> : null}
                       {SEVERITY_LABEL[r.severity]}
-                      {r.override ? <span className="fsv-sev-mark" aria-hidden="true">✎</span> : r.source === "history" ? <span className="fsv-sev-mark" aria-hidden="true">↺</span> : null}
+                      {r.override ? <span className="fsv-sev-mark" aria-hidden="true">✎</span> : null}
                     </button>
-                    {src.text ? <span className="fsv-sub">{src.text}</span> : null}
+                    {src.text ? <span className={`fsv-sub${suggested ? " fsv-sub-warn" : ""}`}>{src.text}</span> : null}
                   </td>
                   <td className="fsv-asset">
                     {myGeotabBase ? (
@@ -176,7 +195,7 @@ export function FaultTable({ rows, total, sort, onSort, now, busy, myGeotabBase,
                         <dt>Geotab severity</dt>
                         <dd>
                           {SEVERITY_LABEL[r.geotabSeverity ?? "Unknown"]}
-                          {r.remembered ? ` — last reported ${SEVERITY_LABEL[r.remembered.severity]} on ${formatDate(r.remembered.at)}` : ""}
+                          {r.remembered ? ` on this fault. ${suggestionBasis(r)}` : ""}
                         </dd>
                         {r.override?.note ? (
                           <>

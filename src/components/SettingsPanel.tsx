@@ -47,10 +47,10 @@ export function SettingsPanel({ settings, savedBy, busy, canEdit, overrides, rem
         <div className="fsv-field">
           <label className="fsv-toggle">
             <input type="checkbox" checked={draft.useHistory} disabled={!canEdit} onChange={(e) => setDraft({ ...draft, useHistory: e.target.checked })} />
-            Keep the last severity Geotab reported when it changes a fault to Unknown
+            Suggest a severity when Geotab reports Unknown
           </label>
           <span className="fsv-field-hint">
-            {formatInt(rememberedCount)} fault code{rememberedCount === 1 ? "" : "s"} remembered so far. The page saves what Geotab reports each time it loads, so it can only remember severities seen since it was installed.
+The suggestion is what Geotab last rated that fault code, on that asset or another one. It is shown dashed and is not set until someone sets it. {formatInt(rememberedCount)} fault code{rememberedCount === 1 ? "" : "s"} remembered so far; the page saves what Geotab reports each time it loads.
           </span>
         </div>
         <div className="fsv-field">

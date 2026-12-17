@@ -419,8 +419,8 @@ export default function App({ api, focusNonce }: AppProps) {
         <div>
           <h2>Fault Severity</h2>
           <p>
-            Faults with Geotab's severity. Where Geotab reports Unknown, the last severity it reported is kept
-            {settings.useHistory ? "" : " (turned off in Settings)"}, and you can set the severity yourself — click any severity to change it. Changes are shared with everyone on this database.
+            Faults with Geotab's severity. Click any severity to set your own — it then stays put whatever Geotab reports, for everyone on this database.
+            {settings.useHistory ? " Where Geotab reports Unknown, a severity is suggested (dashed) from what Geotab last rated that code, on that asset or another; it is not set until you set it." : ""}
           </p>
         </div>
         <div className="fsv-actions">

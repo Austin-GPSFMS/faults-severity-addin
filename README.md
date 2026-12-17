@@ -5,8 +5,9 @@ A Faults page where the severity sticks. MyGeotab's own Faults page shows
 to be rated Low / Medium / High. This page:
 
 1. **Shows Geotab's severity** as reported on each fault (`FaultData.severity`).
-2. **Keeps the last severity Geotab reported** for a fault code, so a code
-   Geotab later turns to Unknown still shows what it was (marked ↺).
+2. **Suggests a severity where Geotab reports Unknown** — what Geotab last
+   rated that fault code, on that asset or another one. Shown dashed as
+   "Suggested: High" with "Not set" underneath; it is not set until a user sets it.
 3. **Lets a user set the severity** — on an Unknown fault or over the top of
    Geotab's value — for every asset with that code or for one asset (marked ✎).
    Stored in MyGeotab `AddInData`, so everyone on the database sees the same thing.
@@ -20,7 +21,7 @@ No server: everything runs in the browser on the MyGeotab session.
 | 1 | Manual severity for this code **on this asset** | ✎ "Set by … · this asset" |
 | 2 | Manual severity for this code on **all assets** | ✎ "Set by …" |
 | 3 | Geotab's severity on the newest fault record | — |
-| 4 | The last severity Geotab reported (setting, on by default) | ↺ "Geotab now: Unknown · last reported …" |
+| 4 | **Suggestion** — the last severity Geotab reported (setting, on by default) | dashed "Suggested: …", "Not set — Geotab shows Unknown. …" |
 | 5 | Nothing known | dashed **Unknown** |
 
 Labels are MyGeotab's: `CheckImmediately` Critical, `CheckAtNextHalt` High,
@@ -30,7 +31,13 @@ A *fault code* is the diagnostic plus the failure mode (SPN + FMI on J1939).
 The table has one row per asset + code; repeats in the period are folded into
 the **Seen** count and the newest record decides state and Geotab's severity.
 
-### How "last reported" works — and its limit
+A suggestion is not a lock: it only fills in Unknown, and follows Geotab if
+Geotab reports something else. Geotab rates J1939 faults per asset, so one
+truck can be Unknown while others with the same SPN/FMI are High. To make a
+severity stay put, click the pill and save — one click confirms the suggestion
+for every asset with that code.
+
+### How the suggestion works — and its limit
 
 Each time the page loads it compares what Geotab reports with what it has
 saved and writes only what is new or changed (one small record per ~100
@@ -52,12 +59,12 @@ one it saw.
 * Click any severity pill → pick Critical / High / Medium / Low, choose
   *every asset with this fault code* or *only this asset*, add an optional note.
   **Remove manual severity** returns the row to Geotab's value.
-* Tiles filter by severity; **Set manually** and **Kept from Geotab** show the
-  rows this add-in changed. Click the active tile again to clear it.
+* Tiles filter by severity; **Set manually** shows what users have set;
+  **Suggested — not set** is the to-do list of Unknowns with a suggestion. Click the active tile again to clear it.
 * Period chips (24 h / 7 d / 30 d / 90 d), source chips (J1939 / OBD / GO
   device …), *Active only*, group picker, search, sortable headers, **Details**
   per row (description, effect, recommendation), **Export CSV** of what is shown.
-* **Settings** (shared): default period, keep-last-severity on/off, leave out
+* **Settings** (shared): default period, suggestions on/off, leave out
   dismissed faults, and the list of every manual severity with who set it.
 
 Changing a severity here does **not** change anything in MyGeotab's own Faults

@@ -235,7 +235,7 @@ await check("CSV: header + one line per row, values escaped", () => {
   assert.equal(lines.length, rows.length + 1);
   assert.ok(lines[0].startsWith("Asset,Serial,Code,Fault"));
   assert.ok(lines.some((l) => l.includes("Manual (all assets)") && l.includes("alex.demo@example.com")));
-  assert.ok(lines.some((l) => l.includes("Last reported by Geotab")));
+  assert.ok(lines.some((l) => l.includes("Suggested — not set")));
   assert.ok(lines.some((l) => l.includes('"Catalyst system efficiency below threshold (bank 1)"') === false && l.includes("Catalyst system efficiency")));
 });
 

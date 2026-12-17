@@ -12,7 +12,7 @@ export const SOURCE_TEXT: Record<FaultRow["source"], string> = {
   "override-asset": "Manual (this asset)",
   "override-code": "Manual (all assets)",
   geotab: "Geotab",
-  history: "Last reported by Geotab",
+  history: "Suggested — not set",
   none: "None",
 };
 
