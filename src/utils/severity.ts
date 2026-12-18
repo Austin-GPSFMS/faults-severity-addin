@@ -95,6 +95,19 @@ function str(v: unknown): string {
   return typeof v === "string" ? v.trim() : "";
 }
 
+/**
+ * FaultData.faultState only ever says None / Pending / Active; a fault that has gone inactive or been cleared comes
+ * back as "None" with the real status in faultStates.effectiveStatus. Show that instead of "None".
+ */
+function faultState(r: Record<string, unknown>): string {
+  const state = str(r.faultState) || "None";
+  if (state !== "None") return state;
+  const effective = refId((r.faultStates as { effectiveStatus?: unknown } | undefined)?.effectiveStatus);
+  if (effective === "FaultStatusInactiveId") return "Inactive";
+  if (effective === "FaultStatusClearedId") return "Cleared";
+  return state;
+}
+
 export function normalizeFault(raw: unknown): FaultRecord | null {
   if (!raw || typeof raw !== "object") return null;
   const r = raw as Record<string, unknown>;
@@ -116,7 +129,7 @@ export function normalizeFault(raw: unknown): FaultRecord | null {
     failureModeId: fm === "NoFailureModeId" ? "" : fm,
     controllerId: refId(r.controller),
     dateTime,
-    state: str(r.faultState) || "None",
+    state: faultState(r),
     count: typeof r.count === "number" && r.count > 0 ? r.count : 1,
     dismissed: Boolean(r.dismissDateTime) || (Boolean(refId(r.dismissUser)) && refId(r.dismissUser) !== "NoUserId"),
     geotabSeverity: normalizeSeverity(r.severity),

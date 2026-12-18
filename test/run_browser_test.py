@@ -231,6 +231,28 @@ with sync_playwright() as p:
     ok(len(csv) == 2 and "Demo Truck 101" in csv[1] and "Critical" in csv[1], "CSV export follows the filter")
     page.get_by_label("Search faults").fill("")
 
+    # Period: hourly presets and a custom from/to.
+    page.wait_for_function("document.querySelectorAll('tr.fsv-row').length === 5")
+    page.get_by_role("button", name="4 h", exact=True).click()
+    page.wait_for_function("document.querySelectorAll('tr.fsv-row').length === 2")
+    ok("last 4 hours" in page.locator(".fsv-toolbar").inner_text(), "period: 4 h chip -> only the last 4 hours (2 of 5 faults)")
+    page.get_by_role("button", name="Custom…").click()
+    local = "(h) => { const d = new Date(Date.now() - h * 3600e3); const p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; }"
+    page.get_by_label("From").fill(page.evaluate(local, 4))
+    page.get_by_label("To", exact=True).fill(page.evaluate(local, 10))
+    ok(page.get_by_text("The start has to be before the end.").is_visible() and page.get_by_role("button", name="Apply").is_disabled(), "period: custom rejects start after end")
+    page.get_by_label("From").fill(page.evaluate(local, 10))
+    page.get_by_label("To", exact=True).fill(page.evaluate(local, 4))
+    page.get_by_role("button", name="Apply").click()
+    page.wait_for_function("[...document.querySelectorAll('tr.fsv-row')].every(r => r.innerText.includes('Catalyst')) && document.querySelectorAll('tr.fsv-row').length === 2")
+    ok("–" in page.locator(".fsv-toolbar .fsv-muted").last.inner_text(), "period: custom from/to -> only faults inside it (10 h ago to 4 h ago)")
+    page.screenshot(path=str(SHOTS / "9-custom-period.png"), full_page=True)
+    page.get_by_role("button", name="Refresh").click()
+    settle(page)
+    ok(page.locator("tr.fsv-row").count() == 2, "period: Refresh keeps a custom period where it was put")
+    page.get_by_role("button", name="7 d", exact=True).click()
+    page.wait_for_function("document.querySelectorAll('tr.fsv-row').length === 5")
+
     # Read-only user: write refused -> clear message, page keeps working.
     page.evaluate("window.__db.readOnly = true")
     _, row = sev(page, "Demo Truck 101", "Engine oil pressure")

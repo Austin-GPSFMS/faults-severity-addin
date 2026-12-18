@@ -1,6 +1,6 @@
 {
   "name": "faults-severity-addin",
-  "version": "1.1.2",
+  "version": "1.2.0",
   "description": "GPSFMS Fault Severity — MyGeotab add-in: the Faults list with Geotab's severity, a remembered last-known severity when Geotab drops to Unknown, and shared manual severity overrides",
   "private": true,
   "type": "module",

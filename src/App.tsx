@@ -44,7 +44,6 @@ import {
   DEFAULT_SETTINGS,
   DEFAULT_SORT,
   SEVERITY_LABEL,
-  WINDOW_CHOICES,
   baselineDelta,
   buildRows,
   clampSettings,
@@ -62,7 +61,8 @@ import {
 } from "./utils/severity";
 import { buildDemo } from "./utils/demo";
 import { downloadCsv, rowsToCsv } from "./utils/csv";
-import { formatDateTime, formatInt, windowLabel } from "./utils/format";
+import { formatDateTime, formatInt } from "./utils/format";
+import { RANGE_PRESETS, customRangeError, resolveRange, sameRange, toLocalInput, type RangeSel } from "./utils/range";
 import { GroupFilterPicker } from "./components/GroupFilterPicker";
 import { Summary } from "./components/Summary";
 import { FaultTable } from "./components/FaultTable";
@@ -107,7 +107,9 @@ interface Loaded {
   faults: FaultRecord[];
   diagnostics: Map<string, LookupEntity>;
   loadedAt: Date;
-  days: number;
+  from: Date;
+  to: Date;
+  rangeLabel: string;
 }
 
 const EMPTY_REF: Reference = { groups: new Map(), devices: new Map(), failureModes: new Map(), controllers: new Map() };
@@ -133,7 +135,10 @@ export default function App({ api, focusNonce }: AppProps) {
   const [showSettings, setShowSettings] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  const [days, setDays] = useState<number | null>(null);
+  const [range, setRange] = useState<RangeSel | null>(null);
+  const [showCustom, setShowCustom] = useState(false);
+  const [customFrom, setCustomFrom] = useState("");
+  const [customTo, setCustomTo] = useState("");
   const [view, setView] = useState<ViewFilter>("all");
   const [source, setSource] = useState("all");
   const [activeOnly, setActiveOnly] = useState(false);
@@ -152,7 +157,7 @@ export default function App({ api, focusNonce }: AppProps) {
   // ---- Load -----------------------------------------------------------------
 
   const load = useCallback(
-    async (requestedDays?: number) => {
+    async (requested?: RangeSel) => {
       const seq = ++loadSeq.current;
       const stale = () => seq !== loadSeq.current;
       setLoading(true);
@@ -170,10 +175,14 @@ export default function App({ api, focusNonce }: AppProps) {
           setBaseline(mergeBaseline(new Map(demo.baseline), observeBaseline(demo.faults)));
           referenceLoaded.current = true;
         }
-        const d = requestedDays ?? days ?? settings.windowDays;
-        const from = demoNow.getTime() - d * 86_400_000;
-        setData({ faults: demo.faults.filter((f) => new Date(f.dateTime).getTime() >= from), diagnostics: demo.diagnostics, loadedAt: demoNow, days: d });
-        setDays(d);
+        const sel = requested ?? range ?? { kind: "last", hours: settings.windowDays * 24 };
+        const r = resolveRange(sel, demoNow);
+        const inRange = (f: FaultRecord) => {
+          const t = new Date(f.dateTime).getTime();
+          return t >= r.from.getTime() && t <= r.to.getTime();
+        };
+        setData({ faults: demo.faults.filter(inRange), diagnostics: demo.diagnostics, loadedAt: demoNow, from: r.from, to: r.to, rangeLabel: r.label });
+        setRange(sel);
         setNow(demoNow);
         setLoading(false);
         return;
@@ -218,13 +227,13 @@ export default function App({ api, focusNonce }: AppProps) {
         }
 
         // 3. Faults for the period, then names for the diagnostics that actually occur.
-        const d = requestedDays ?? days ?? effective.windowDays;
-        const to = new Date();
-        const from = new Date(to.getTime() - d * 86_400_000);
-        setProgress(`Loading faults for the last ${windowLabel(d)}…`);
+        const sel = requested ?? range ?? { kind: "last", hours: effective.windowDays * 24 };
+        const loadedAt = new Date();
+        const { from, to, label } = resolveRange(sel, loadedAt);
+        setProgress(`Loading faults for ${label}…`);
         const { faults } = await fetchFaults(api, from, to, {
           excludeDismissed: effective.hideDismissed,
-          onProgress: (n) => setProgress(`Loading faults for the last ${windowLabel(d)}… ${n.toLocaleString()} so far`),
+          onProgress: (n) => setProgress(`Loading faults for ${label}… ${n.toLocaleString()} so far`),
         });
         if (stale()) return;
         setProgress(`Loading names for ${new Set(faults.map((f) => f.diagnosticId)).size.toLocaleString()} fault codes…`);
@@ -235,9 +244,9 @@ export default function App({ api, focusNonce }: AppProps) {
         const delta = baselineDelta(knownBaseline, observeBaseline(faults));
         const merged = mergeBaseline(new Map(knownBaseline), delta);
         setBaseline(merged);
-        setData({ faults, diagnostics: new Map(diagnostics), loadedAt: to, days: d });
-        setDays(d);
-        setNow(to);
+        setData({ faults, diagnostics: new Map(diagnostics), loadedAt, from, to, rangeLabel: label });
+        setRange(sel);
+        setNow(loadedAt);
         setLimit(PAGE_SIZE);
 
         if (storeOk && delta.length > 0) {
@@ -261,7 +270,7 @@ export default function App({ api, focusNonce }: AppProps) {
       }
     },
     // `baseline` and `canWrite` are read as the starting point only; the load replaces them.
-    [api, days, settings] // eslint-disable-line react-hooks/exhaustive-deps
+    [api, range, settings] // eslint-disable-line react-hooks/exhaustive-deps
   );
 
   useEffect(() => {
@@ -404,11 +413,23 @@ export default function App({ api, focusNonce }: AppProps) {
 
   // ---- Render ---------------------------------------------------------------
 
-  const activeDays = days ?? settings.windowDays;
+  const activeRange: RangeSel = range ?? { kind: "last", hours: settings.windowDays * 24 };
+  const customError = showCustom ? customRangeError(customFrom, customTo, new Date()) : null;
+  const openCustom = () => {
+    // Start from the period on screen, so narrowing it down is a small edit.
+    const r = data ?? resolveRange(activeRange, new Date());
+    setCustomFrom(toLocalInput(r.from));
+    setCustomTo(toLocalInput(r.to));
+    setShowCustom(true);
+  };
+  const applyCustom = () => {
+    if (customRangeError(customFrom, customTo, new Date())) return;
+    void load({ kind: "custom", from: new Date(customFrom).toISOString(), to: new Date(customTo).toISOString() });
+  };
   const emptyText = !data
     ? ""
     : allRows.length === 0
-      ? `No faults in the last ${windowLabel(activeDays)}.`
+      ? `No faults for ${data.rangeLabel}.`
       : view !== "all" && view !== "edited" && view !== "restored"
         ? `No ${SEVERITY_LABEL[view]} faults match.`
         : "No faults match.";
@@ -481,12 +502,43 @@ export default function App({ api, focusNonce }: AppProps) {
       {data ? (
         <div className="fsv-toolbar">
           <div className="fsv-seg" role="group" aria-label="Period">
-            {WINDOW_CHOICES.map((d) => (
-              <button key={d} type="button" className={`fsv-seg-btn${activeDays === d ? " fsv-seg-btn--on" : ""}`} disabled={loading} onClick={() => void load(d)}>
-                {d === 1 ? "24 h" : `${d} d`}
+            {RANGE_PRESETS.map((p) => (
+              <button
+                key={p.chip}
+                type="button"
+                className={`fsv-seg-btn${sameRange(activeRange, p.sel) ? " fsv-seg-btn--on" : ""}`}
+                disabled={loading}
+                onClick={() => {
+                  setShowCustom(false);
+                  void load(p.sel);
+                }}
+              >
+                {p.chip}
               </button>
             ))}
+            <button type="button" className={`fsv-seg-btn${activeRange.kind === "custom" ? " fsv-seg-btn--on" : ""}`} aria-expanded={showCustom} onClick={() => (showCustom ? setShowCustom(false) : openCustom())}>
+              Custom…
+            </button>
           </div>
+          {showCustom ? (
+            <div className="fsv-custom" role="group" aria-label="Custom period">
+              <label className="fsv-custom-field">
+                From
+                <input type="datetime-local" className="fsv-input" value={customFrom} max={customTo || undefined} onChange={(e) => setCustomFrom(e.target.value)} />
+              </label>
+              <label className="fsv-custom-field">
+                To
+                <input type="datetime-local" className="fsv-input" value={customTo} min={customFrom || undefined} onChange={(e) => setCustomTo(e.target.value)} />
+              </label>
+              <button type="button" className="fsv-link" onClick={() => setCustomTo(toLocalInput(new Date()))}>
+                now
+              </button>
+              <Button type="primary" onClick={applyCustom} disabled={loading || customError != null}>
+                Apply
+              </Button>
+              {customError ? <span className="fsv-custom-error">{customError}</span> : <span className="fsv-muted">Your local time.</span>}
+            </div>
+          ) : null}
           {sources.length > 1 ? (
             <div className="fsv-seg" role="group" aria-label="Fault source">
               <button type="button" className={`fsv-seg-btn${source === "all" ? " fsv-seg-btn--on" : ""}`} onClick={() => setSource("all")}>
@@ -508,7 +560,7 @@ export default function App({ api, focusNonce }: AppProps) {
           </div>
           <span className="fsv-spacer" />
           <span className="fsv-muted">
-            {formatInt(visibleRows.length)} of {formatInt(allRows.length)} faults · {formatInt(data.faults.length)} records · last {windowLabel(data.days)} · refreshed {formatDateTime(data.loadedAt.toISOString())}
+            {formatInt(visibleRows.length)} of {formatInt(allRows.length)} faults · {formatInt(data.faults.length)} records · {data.rangeLabel} · refreshed {formatDateTime(data.loadedAt.toISOString())}
           </span>
         </div>
       ) : null}

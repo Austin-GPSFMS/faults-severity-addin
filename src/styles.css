@@ -187,3 +187,8 @@ html, body, #root { margin: 0; padding: 0; height: 100%; }
 .fsv-sev-prefix { font-weight: 400; color: #4b5563; }
 .fsv-sub-warn { color: #92400e; }
 .fsv-sev-cell .fsv-sub-warn { max-width: 250px; }
+
+/* ---- Custom period ---- */
+.fsv-custom { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; flex-basis: 100%; order: 10; background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 6px; padding: 8px 12px; }
+.fsv-custom-field { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: #4b5563; }
+.fsv-custom-error { font-size: 13px; color: #991b1b; }

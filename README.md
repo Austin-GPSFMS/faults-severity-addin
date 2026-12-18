@@ -61,7 +61,9 @@ one it saw.
   **Remove manual severity** returns the row to Geotab's value.
 * Tiles filter by severity; **Set manually** shows what users have set;
   **Suggested — not set** is the to-do list of Unknowns with a suggestion. Click the active tile again to clear it.
-* Period chips (24 h / 7 d / 30 d / 90 d), source chips (J1939 / OBD / GO
+* Period chips (1 h / 4 h / 12 h / Today / 24 h / 7 d / 30 d / 90 d) roll forward on
+  Refresh; **Custom…** takes an exact from/to date and time (local time, up to
+  366 days) and stays fixed. Also source chips (J1939 / OBD / GO
   device …), *Active only*, group picker, search, sortable headers, **Details**
   per row (description, effect, recommendation), **Export CSV** of what is shown.
 * **Settings** (shared): default period, suggestions on/off, leave out

@@ -239,6 +239,47 @@ await check("CSV: header + one line per row, values escaped", () => {
   assert.ok(lines.some((l) => l.includes('"Catalyst system efficiency below threshold (bank 1)"') === false && l.includes("Catalyst system efficiency")));
 });
 
+await check("state: None + inactive/cleared status reads Inactive / Cleared", () => {
+  const f = (faultState, effectiveStatus) => m.normalizeFault({ id: "x", device: { id: "b1" }, diagnostic: { id: "d" }, dateTime: "2026-12-17T19:01:35Z", faultState, faultStates: effectiveStatus ? { effectiveStatus } : undefined }).state;
+  assert.equal(f("None", "FaultStatusInactiveId"), "Inactive");
+  assert.equal(f("None", "FaultStatusClearedId"), "Cleared");
+  assert.equal(f("None", undefined), "None");
+  assert.equal(f("Active", "FaultStatusActiveId"), "Active");
+  assert.equal(f("Pending", "FaultStatusPendingId"), "Pending");
+  const rows = m.buildRows({ faults: [m.normalizeFault({ id: "x", device: { id: "b1" }, diagnostic: { id: "d" }, dateTime: "2026-12-17T19:01:35Z", faultState: "None", faultStates: { effectiveStatus: "FaultStatusInactiveId" } })], devices: new Map(), diagnostics: new Map(), failureModes: new Map(), controllers: new Map(), overrides: [], baseline: new Map(), settings: m.DEFAULT_SETTINGS });
+  assert.equal(rows[0].state, "Inactive");
+  assert.equal(rows[0].active, false);
+});
+
+await check("period: rolling presets, today, custom, validation", () => {
+  const at = new Date(2026, 11, 17, 15, 30, 0); // local time, like the browser
+  const last4 = m.resolveRange({ kind: "last", hours: 4 }, at);
+  assert.equal(at.getTime() - last4.from.getTime(), 4 * 3600_000);
+  assert.equal(last4.to.getTime(), at.getTime());
+  assert.equal(last4.label, "last 4 hours");
+  assert.equal(m.resolveRange({ kind: "last", hours: 1 }, at).label, "last hour");
+  assert.equal(m.resolveRange({ kind: "last", hours: 168 }, at).label, "last 7 days");
+  const today = m.resolveRange({ kind: "today" }, at);
+  assert.deepEqual([today.from.getHours(), today.from.getMinutes(), today.from.getDate()], [0, 0, 17]);
+  assert.equal(today.to.getTime(), at.getTime());
+  const from = new Date(2026, 11, 16, 6, 0), to = new Date(2026, 11, 16, 18, 0);
+  const custom = m.resolveRange({ kind: "custom", from: from.toISOString(), to: to.toISOString() }, at);
+  assert.equal(custom.from.getTime(), from.getTime());
+  assert.equal(custom.to.getTime(), to.getTime()); // fixed: does not move with "now"
+  assert.match(custom.label, /–/);
+  assert.equal(m.toLocalInput(from), "2026-12-16T06:00");
+  assert.equal(new Date(m.toLocalInput(to)).getTime(), to.getTime()); // round-trips through the input's format
+  assert.equal(m.customRangeError("2026-12-16T06:00", "2026-12-16T18:00", at), null);
+  assert.match(m.customRangeError("", "2026-12-16T18:00", at), /both/);
+  assert.match(m.customRangeError("2026-12-16T18:00", "2026-12-16T06:00", at), /before/);
+  assert.match(m.customRangeError("2026-12-18T06:00", "2026-12-19T06:00", at), /future/);
+  assert.match(m.customRangeError("2024-01-01T00:00", "2026-12-16T06:00", at), /366/);
+  assert.ok(m.sameRange({ kind: "last", hours: 24 }, { kind: "last", hours: 24 }));
+  assert.ok(!m.sameRange({ kind: "last", hours: 24 }, { kind: "today" }));
+  assert.ok(m.sameRange({ kind: "today" }, { kind: "today" }));
+  assert.equal(m.RANGE_PRESETS.filter((p) => m.sameRange(p.sel, { kind: "last", hours: m.DEFAULT_SETTINGS.windowDays * 24 })).length, 1); // the default period has a chip
+});
+
 await check("demo data is made up (public repo)", () => {
   const d = demo();
   for (const dev of d.devices.values()) assert.match(dev.name, /^Demo /);
