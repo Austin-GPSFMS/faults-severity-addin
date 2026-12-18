@@ -140,6 +140,16 @@ with sync_playwright() as p:
     base = page.evaluate("window.__db.addInData.filter(r => r.details.kind === 'baseline').flatMap(r => r.details.e)")
     ok(sorted(x.split("~")[0] + x.split("~")[1] for x in base) == ["dxCat|H", "dxOil|fm1C"], "live: first open saved what Geotab reports (2 codes)")
     ok(page.locator("text=SPN 100 · FMI 1").count() == 1, "live: J1939 code text")
+    page.evaluate("""() => { const base = window.__db.faults.find(x => x.id === 'f1'); for (let i = 1; i <= 6; i++) window.__db.faults.push({ ...base, id: 'f1x' + i, dateTime: new Date(Date.parse(base.dateTime) - i * 61e3).toISOString(), faultState: i % 2 ? 'None' : 'Active', faultStates: { effectiveStatus: i % 2 ? 'FaultStatusInactiveId' : 'FaultStatusActiveId' } }); }""")
+    page.get_by_role("button", name="Refresh").click()
+    page.wait_for_function("[...document.querySelectorAll('tr.fsv-row')].some(r => r.innerText.includes('7×'))")
+    oil = page.locator("tr.fsv-row", has_text="Engine oil pressure")
+    times = oil.locator(".fsv-occ-list li")
+    ok(times.count() == 4 and "Inactive" in times.nth(1).inner_text() and ":" in times.nth(0).inner_text(), "occurrences: newest 4 date/times listed in the row with their state")
+    oil.get_by_role("button", name="Show all 7").click()
+    ok(times.count() == 7, "occurrences: Show all lists every date/time")
+    ok(page.locator("tr.fsv-row", has_text="Demo Truck 102").locator(".fsv-occ-list li").count() == 1 and page.locator("tr.fsv-row", has_text="Demo Truck 102").get_by_role("button", name="Show all").count() == 0, "occurrences: a single occurrence shows its one date/time")
+    page.screenshot(path=str(SHOTS / "10-occurrences.png"), full_page=True)
 
     # Geotab turns the catalyst code to Unknown.
     page.evaluate("window.__db.faults.filter(x => x.diagnostic.id === 'dxCat').forEach(x => { delete x.severity; delete x.diagnosticSeverity; })")

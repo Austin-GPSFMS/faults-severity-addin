@@ -29,7 +29,7 @@ Labels are MyGeotab's: `CheckImmediately` Critical, `CheckAtNextHalt` High,
 
 A *fault code* is the diagnostic plus the failure mode (SPN + FMI on J1939).
 The table has one row per asset + code; repeats in the period are folded into
-the **Seen** count and the newest record decides state and Geotab's severity.
+the **Occurrences** column — a count plus the date, time and state of each record (newest four, "Show all" for the rest) — and the newest record decides state and Geotab's severity.
 
 A suggestion is not a lock: it only fills in Unknown, and follows Geotab if
 Geotab reports something else. Geotab rates J1939 faults per asset, so one

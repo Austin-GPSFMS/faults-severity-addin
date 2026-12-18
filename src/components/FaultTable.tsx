@@ -3,7 +3,7 @@
 import { Fragment, useState } from "react";
 import type { FaultRow, SeverityLevel } from "../types";
 import { SEVERITY_LABEL, type SortKey, type SortState } from "../utils/severity";
-import { formatAgo, formatDate, formatDateTime, formatInt } from "../utils/format";
+import { formatAgo, formatDate, formatDateTime, formatDateTimeSec, formatInt } from "../utils/format";
 
 interface Props {
   rows: FaultRow[];
@@ -34,10 +34,13 @@ const COLUMNS: Array<{ key: SortKey; label: string; num?: boolean }> = [
   { key: "fault", label: "Fault" },
   { key: "source", label: "Source" },
   { key: "state", label: "State" },
-  { key: "occurrences", label: "Seen", num: true },
+  { key: "occurrences", label: "Occurrences" },
   { key: "lastSeen", label: "Last seen" },
   { key: "risk", label: "Breakdown risk", num: true },
 ];
+
+/** Occurrence times listed in the row before "Show all". */
+const OCC_SHOWN = 4;
 
 function stateClass(state: string): string {
   if (state === "Active") return "fsv-pill-bad";
@@ -83,6 +86,14 @@ function sourceLine(r: FaultRow): { text: string; title: string } {
 
 export function FaultTable({ rows, total, sort, onSort, now, busy, myGeotabBase, canEdit, onEdit, onShowMore, emptyText }: Props) {
   const [open, setOpen] = useState<Set<string>>(() => new Set());
+  const [allTimes, setAllTimes] = useState<Set<string>>(() => new Set());
+  const flip = (prev: Set<string>, key: string) => {
+    const next = new Set(prev);
+    if (next.has(key)) next.delete(key);
+    else next.add(key);
+    return next;
+  };
+  const toggleTimes = (key: string) => setAllTimes((prev) => flip(prev, key));
   const toggle = (key: string) =>
     setOpen((prev) => {
       const next = new Set(prev);
@@ -156,8 +167,23 @@ export function FaultTable({ rows, total, sort, onSort, now, busy, myGeotabBase,
                     {r.dismissed ? <span className="fsv-pill fsv-pill-muted fsv-pill-gap">Dismissed</span> : null}
                     {r.lamps.length > 0 ? <span className="fsv-sub">{r.lamps.join(", ")} lamp</span> : null}
                   </td>
-                  <td className="fsv-num" title={r.count !== r.occurrences ? `${formatInt(r.count)} counted by the vehicle across ${formatInt(r.occurrences)} records` : undefined}>
-                    {formatInt(r.occurrences)}×
+                  <td className="fsv-occ">
+                    <span className="fsv-occ-count" title={r.count !== r.occurrences ? `${formatInt(r.count)} counted by the vehicle across ${formatInt(r.occurrences)} records` : undefined}>
+                      {formatInt(r.occurrences)}×
+                    </span>
+                    <ul className="fsv-occ-list" aria-label={`When ${r.name} was logged on ${r.assetName}`}>
+                      {(allTimes.has(r.key) ? r.instances : r.instances.slice(0, OCC_SHOWN)).map((i, n) => (
+                        <li key={`${i.at}-${n}`}>
+                          {formatDateTimeSec(i.at)}
+                          <span className={`fsv-occ-state${i.state === "Active" ? " fsv-occ-state--active" : ""}`}>{i.state}</span>
+                        </li>
+                      ))}
+                    </ul>
+                    {r.instances.length > OCC_SHOWN ? (
+                      <button type="button" className="fsv-link fsv-occ-more" onClick={() => toggleTimes(r.key)} aria-expanded={allTimes.has(r.key)}>
+                        {allTimes.has(r.key) ? "Show fewer" : `Show all ${formatInt(r.instances.length)}`}
+                      </button>
+                    ) : null}
                   </td>
                   <td className="fsv-when">
                     {formatDateTime(r.lastSeen)}

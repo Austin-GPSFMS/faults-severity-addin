@@ -63,6 +63,11 @@ await check("rows: one per asset + code, newest record decides", () => {
   assert.equal(rows.length, 12);
   const oil = find(rows, "d1", "dx-oil", "fm-1");
   assert.equal(oil.occurrences, 2);
+  assert.equal(oil.instances.length, 2);
+  assert.ok(oil.instances[0].at > oil.instances[1].at); // newest first
+  assert.equal(oil.instances[0].at, oil.lastSeen);
+  assert.equal(oil.instances[1].at, oil.firstSeen);
+  assert.equal(oil.instances[0].state, "Active");
   assert.equal(oil.severity, "CheckImmediately");
   assert.equal(oil.source, "geotab");
   assert.equal(oil.codeText, "SPN 100 · FMI 1");

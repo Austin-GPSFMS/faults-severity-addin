@@ -192,3 +192,12 @@ html, body, #root { margin: 0; padding: 0; height: 100%; }
 .fsv-custom { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; flex-basis: 100%; order: 10; background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 6px; padding: 8px 12px; }
 .fsv-custom-field { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: #4b5563; }
 .fsv-custom-error { font-size: 13px; color: #991b1b; }
+
+/* ---- Occurrence times ---- */
+.fsv-occ { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.fsv-occ-count { font-weight: 600; }
+.fsv-occ-list { list-style: none; margin: 2px 0 0; padding: 0; font-size: 12px; color: #374151; }
+.fsv-occ-list li { display: flex; justify-content: space-between; gap: 10px; padding: 1px 0; }
+.fsv-occ-state { color: #6b7280; }
+.fsv-occ-state--active { color: #991b1b; font-weight: 600; }
+.fsv-occ-more { font-size: 12px; margin-top: 2px; }

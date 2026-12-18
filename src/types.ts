@@ -123,6 +123,12 @@ export interface Remembered {
   from: "asset" | "code";
 }
 
+/** One logged occurrence of a fault (one FaultData record). */
+export interface FaultInstance {
+  at: string;
+  state: string;
+}
+
 /** One table row: an asset + fault code, with every repeat in the window folded in. */
 export interface FaultRow {
   key: string;
@@ -145,6 +151,8 @@ export interface FaultRow {
   dismissed: boolean;
   /** Fault records folded into this row. */
   occurrences: number;
+  /** Every one of those records, newest first: when it was logged and its state then. */
+  instances: FaultInstance[];
   /** Sum of FaultData.count. */
   count: number;
   firstSeen: string;

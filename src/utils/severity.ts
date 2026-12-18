@@ -362,6 +362,7 @@ export function buildRows(input: BuildInput): FaultRow[] {
       active: latest.state === "Active",
       dismissed: latest.dismissed,
       occurrences: list.length,
+      instances: list.map((f) => ({ at: f.dateTime, state: f.state })),
       count: list.reduce((n, f) => n + f.count, 0),
       firstSeen: list[list.length - 1].dateTime,
       lastSeen: latest.dateTime,
